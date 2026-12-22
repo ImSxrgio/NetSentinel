@@ -9,9 +9,14 @@ Los dispositivos se guardan en un archivo JSON con este formato:
 import json
 import os
 
-# Archivo de la whitelist. Se crea en la carpeta desde la que se ejecuta
-# el programa, por eso hay que lanzarlo desde la carpeta del proyecto.
-WHITELIST_FILE = "whitelist.json"
+# Carpeta del proyecto, calculada a partir de la ubicación de este archivo:
+# __file__ es la ruta de database.py (NetSentinel/modules/database.py),
+# así que subimos dos niveles con dirname() para llegar a NetSentinel/.
+PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# La whitelist siempre se guarda en la carpeta del proyecto,
+# se ejecute el programa desde donde se ejecute.
+WHITELIST_FILE = os.path.join(PROJECT_FOLDER, "whitelist.json")
 
 
 def load_whitelist():

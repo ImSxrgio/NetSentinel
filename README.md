@@ -30,7 +30,7 @@ NetSentinel es una herramienta de ciberseguridad diseñada para auditar redes lo
 
 ## 📖 Uso
 
-Ejecuta la herramienta **desde la carpeta del proyecto** (ahí se guarda `whitelist.json`) y con permisos de administrador (necesario para enviar paquetes de red). En Linux, antepón `sudo` a los comandos.
+Ejecuta la herramienta con permisos de administrador (necesario para enviar paquetes de red). En Linux, antepón `sudo` a los comandos.
 
 ### 1. Escanear la red (Modo IDS)
 Escanea una IP o un rango. Los dispositivos de la whitelist salen en VERDE y los desconocidos en ROJO.
@@ -57,7 +57,7 @@ python main.py -r AA:BB:CC:11:22:33
 ```
 
 ### 3. Escaneo de Puertos
-Escanea todos los puertos TCP (del 1 al 65535) de un objetivo. Se puede detener en cualquier momento con `Ctrl+C` y se muestra el resumen de lo encontrado hasta entonces.
+Escanea todos los puertos TCP (del 1 al 65535) de un objetivo. Usa hilos para comprobar 500 puertos a la vez, así que tarda segundos en lugar de minutos. Se puede detener en cualquier momento con `Ctrl+C` y se muestra el resumen de lo encontrado hasta entonces.
 ```bash
 python main.py -p 192.168.1.50
 ```
@@ -67,13 +67,13 @@ python main.py -p 192.168.1.50
 ```text
 NetSentinel/
 ├── main.py              # Punto de entrada: argumentos y validación de datos
-├── whitelist.json       # Base de datos local (se crea al usarla, ignorada en git)
+├── whitelist.json       # Base de datos local (se crea siempre aquí, ignorada en git)
 ├── Requirements.txt     # Dependencias del proyecto
 └── modules/
     ├── __init__.py      # Marca la carpeta como paquete de Python
     ├── network_scan.py  # Lógica de escaneo ARP y visualización
     ├── database.py      # Gestión del JSON (CRUD)
-    └── port_scanner.py  # Lógica de sockets para puertos
+    └── port_scanner.py  # Lógica de sockets e hilos para puertos
 ```
 
 ## ⚠️ Aviso legal
