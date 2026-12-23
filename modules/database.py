@@ -1,82 +1,89 @@
+"""
+Gestión de la whitelist (lista de dispositivos de confianza).
+
+Los dispositivos se guardan en un archivo JSON con este formato:
+[
+    {"mac": "AA:BB:CC:11:22:33", "alias": "Mi móvil"}
+]
+"""
 import json
 import os
 
-# Archivo .json
-WHITELIST_FILE = "whitelist.json"
+# Carpeta del proyecto, calculada a partir de la ubicación de este archivo:
+# __file__ es la ruta de database.py (NetSentinel/modules/database.py),
+# así que subimos dos niveles con dirname() para llegar a NetSentinel/.
+PROJECT_FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Función para leer el archivo
+# La whitelist siempre se guarda en la carpeta del proyecto,
+# se ejecute el programa desde donde se ejecute.
+WHITELIST_FILE = os.path.join(PROJECT_FOLDER, "whitelist.json")
+
+
 def load_whitelist():
-    #chequeamos si existe el archivo
+    """Devuelve la lista de dispositivos guardados (lista vacía si no hay archivo)."""
     if not os.path.exists(WHITELIST_FILE):
-        return [] # Si no hay archivo devolvemos lista vacia
+        return []
 
     try:
-        with open(WHITELIST_FILE, "r") as file:
+        with open(WHITELIST_FILE, "r", encoding="utf-8") as file:
             return json.load(file)
-    
-    except (json.JSONDecodeError, IOError):
-        # Aqui intentamos abrir el archivo en modo lectura y si esta corrupto o vacío devolvemos lista vacía
-        return[]
-    
+    except (json.JSONDecodeError, OSError):
+        # Archivo vacío, dañado o sin permisos de lectura
+        print(f"[!] No se pudo leer '{WHITELIST_FILE}' (archivo dañado o sin permisos). Se usará una lista vacía.")
+        return []
 
-def save_whitelist(data_list):
+
+def save_whitelist(devices):
+    """Guarda la lista en el JSON. Devuelve True si se ha guardado bien."""
     try:
-        with open(WHITELIST_FILE, "w") as file:
-            json.dump(data_list, file, indent=4)
-    except Exception as e:
-        print(f"[!] Error guardando la base de datos: {e}")
+        with open(WHITELIST_FILE, "w", encoding="utf-8") as file:
+            json.dump(devices, file, indent=4)
+        return True
+    except OSError as error:
+        print(f"[!] Error guardando la base de datos: {error}")
+        return False
+
+
+def find_device(devices, mac):
+    """Busca un dispositivo por su MAC sin distinguir mayúsculas. Devuelve el dispositivo o None."""
+    for device in devices:
+        if device.get("mac", "").upper() == mac.upper():
+            return device
+    return None
+
 
 def add_device(mac, alias):
-    # 1. Cargamos lo que hay
-    current_list = load_whitelist()
-    
-    # 2. Evitar duplicados (Bucle for)
-    for device in current_list:
-        if device.get("mac") == mac:
-            print(f"[!] La MAC {mac} ya existe en la Whitelist.")
-            return # Cortamos la función, no seguimos
+    """Añade un dispositivo a la whitelist si su MAC no estaba ya."""
+    devices = load_whitelist()
 
-    # 3. Crear el nuevo objeto
-    new_device = {
-        "mac": mac,
-        "alias": alias
-    }
-    
-    # 4. Añadir y Guardar
-    current_list.append(new_device)
-    save_whitelist(current_list)
-    print(f"[+] Dispositivo '{alias}' añadido correctamente.")
+    if find_device(devices, mac) is not None:
+        print(f"[!] La MAC {mac} ya existe en la Whitelist.")
+        return
+
+    devices.append({"mac": mac.upper(), "alias": alias})
+
+    if save_whitelist(devices):
+        print(f"[+] Dispositivo '{alias}' añadido correctamente.")
+
 
 def get_known_macs():
-# Función para obtener la MAC y poder comparar en el escaner
-# Haremos un bucle for con dos vairbales
-
-    full_list = load_whitelist()
+    """Devuelve las MAC de la whitelist en mayúsculas, para comparar en el escáner."""
     known_macs = []
-
-    for device in full_list:
-        known_macs.append(device["mac"].upper())
-
+    for device in load_whitelist():
+        known_macs.append(device.get("mac", "").upper())
     return known_macs
 
-def remove_device(mac_to_remove):
-    # Cargamos primero la lista actual
-    curren_list = load_whitelist()
 
-    device_found = None
+def remove_device(mac):
+    """Borra de la whitelist el dispositivo con esa MAC, si existe."""
+    devices = load_whitelist()
+    device = find_device(devices, mac)
 
-    # Buscamos el dispositivo en la lista
-    for device in curren_list:
-        # Comparamos las macs
-        if device["mac"] == mac_to_remove:
-            device_found = device
-            break # Una vez encontrado dejamos de buscar
-    
-    # Lo borramos
-    if device_found:
-        curren_list.remove(device_found)
-        save_whitelist(curren_list)
+    if device is None:
+        print(f"[!] La MAC {mac} no pertenece a la lista.")
+        return
 
-        print(f"[+] Dispositivo borrado correctamente")
-    else:
-        print(f"La MAC {mac_to_remove} no pertenece a la lista")
+    devices.remove(device)
+
+    if save_whitelist(devices):
+        print("[+] Dispositivo borrado correctamente.")
